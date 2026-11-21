@@ -1,0 +1,34 @@
+{
+  // PlcBridge config. exchangeDir blank = folder this file is in.
+  "plc": { "gateway": "192.168.1.10", "path": "1,0", "timeoutMs": 3000 },
+  "exchangeDir": "",
+  // open = any tag not on the blocklist; locked = only lockedAllow
+  "mode": "open",
+  "requireArmed": true,
+  "armTag": "LLM_Active",
+  "heartbeatTag": "LLM_Heartbeat",
+  "heartbeatMs": 500,
+  // Lease: the heartbeat only runs while a client holds a lease. leaseTtlS = seconds without a call before it lapses.
+  "requireLease": true,
+  "leaseTtlS": 120,
+  "leaseMaxS": 600,
+  // MCP endpoint on localhost. token blank = no auth; set one and clients must send "Authorization: Bearer <token>".
+  "mcp": { "enabled": true, "port": 8765, "token": "" },
+  // Emulator: enabled = no real PLC; the bridge runs the logic from an L5X export itself. l5x is relative to this file's folder.
+  "emulator": { "enabled": false, "l5x": "", "scanMs": 10, "models": true },
+  // Offline project tools read this export (blank = emulator.l5x). Path relative to this file's folder.
+  "project": { "l5x": "" },
+  // Studio 5000 tools (Logix Designer SDK). roots = folders they may use; empty = this file's parent folder.
+  // allowOnline = online status, upload, download and mode change. Download and mode change always ask a person at this PC.
+  // permitTag = BOOL a person sets at the machine (HMI button). Download and mode change are refused while it is 0.
+  "studio5000": { "helper": "", "roots": [], "timeoutS": 900, "allowOnline": false, "approvalTimeoutS": 60, "permitTag": "LLM_Online_Permit" },
+  // FactoryTalk View ME file tools. file = default .MER or application folder; schemaDir = folder with Gfx-MEnn.xsd (blank = View Studio install).
+  "hmi": { "file": "", "schemaDir": "" },
+  "lockedAllow": [ "^LLM_" ],
+  "blocklist": [
+    "(?i):[OIC](\\.|\\[|$)",
+    "(?i)^o_",
+    "(?i)safety",
+    "(?i)^LLM_(Enable|Active|Heartbeat|Online_Permit)", "(?i)^HMI_PB_LLM_"
+  ]
+}

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PlcBridge with a window. Same core sources as ..\PlcBridge (the console build); this project only adds the forms. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>PlcBridge</RootNamespace>
+    <AssemblyName>PlcBridge.Gui</AssemblyName>
+    <StartupObject>PlcBridge.GuiMain</StartupObject>
+    <MyType>Empty</MyType>
+    <OptionStrict>Off</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.vb" />
+    <Compile Include="..\PlcBridge\*.vb" Link="core\%(Filename)%(Extension)" />
+    <!-- the core files must not see the WinForms namespaces: each form file imports them itself -->
+    <Import Remove="System.Windows.Forms" />
+    <Import Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="libplctag" Version="1.*" />
+  </ItemGroup>
+</Project>

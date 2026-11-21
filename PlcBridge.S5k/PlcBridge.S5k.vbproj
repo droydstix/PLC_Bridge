@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PlcBridgeS5k</RootNamespace>
+    <AssemblyName>PlcBridge.S5k</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <OptionStrict>Off</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <!-- The Logix Designer SDK's C# client. It is installed with the SDK, not downloaded from nuget.org.
+       Build with -p:NoSdk=true to compile this helper on a machine without the SDK. -->
+  <ItemGroup Condition="'$(NoSdk)' != 'true'">
+    <PackageReference Include="RockwellAutomation.LogixDesigner.CSClient" Version="*" />
+  </ItemGroup>
+</Project>

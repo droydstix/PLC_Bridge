@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "plcbridge-emu": {
+      "command": "C:\\PlcBridge\\PlcBridge.exe",
+      "args": [
+        "--mcp-stdio",
+        "http://localhost:8766/mcp"
+      ]
+    }
+  }
+}

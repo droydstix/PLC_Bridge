@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "plcbridge": {
+      "type": "http",
+      "url": "http://localhost:8765/mcp"
+    },
+    "plcbridge-emu": {
+      "type": "http",
+      "url": "http://localhost:8766/mcp"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+dist/
+logs/
+state/
+in/
+out/
+selftest/
+*.log
+*.user
+__pycache__/
+# machine files never belong here
+*.ACD
+*.BAK
+*.MER
+*.APA
+*.zip
