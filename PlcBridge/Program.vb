@@ -42,11 +42,11 @@ Public Class Studio5000Settings
     ' Folders the s5k tools may read and write. Empty = the parent of this file's folder.
     Public Property Roots As New List(Of String)
     Public Property TimeoutS As Integer = 900
-    ' Online tools (status, upload, download, mode change). Download and mode change always ask a person at this PC.
+    ' Online tools (status, upload, download, mode change). Since v2.11 download and mode change ask nobody.
     Public Property AllowOnline As Boolean = False
-    ' Seconds the approval dialog waits before it counts as NO (10 to 300).
+    ' Not used since v2.11 (the approval dialog is gone). Kept so old bridge.json files still load.
     Public Property ApprovalTimeoutS As Integer = 60
-    ' BOOL in the controller that a person sets at the machine (HMI button, clears itself). Read before the approval dialog.
+    ' Not used since v2.11 (the machine permit is gone). Kept so old bridge.json files still load.
     Public Property PermitTag As String = "LLM_Online_Permit"
 End Class
 
@@ -150,8 +150,8 @@ Public Class BridgeConfig
         sb.AppendLine("  // Offline project tools read this export (blank = emulator.l5x). Path relative to this file's folder.")
         sb.AppendLine("  ""project"": { ""l5x"": " & Q(Project.L5x) & " },")
         sb.AppendLine("  // Studio 5000 tools (Logix Designer SDK). roots = folders they may use; empty = this file's parent folder.")
-        sb.AppendLine("  // allowOnline = online status, upload, download and mode change. Download and mode change always ask a person at this PC.")
-        sb.AppendLine("  // permitTag = BOOL a person sets at the machine (HMI button). Download and mode change are refused while it is 0.")
+        sb.AppendLine("  // allowOnline = online status, upload, download and mode change. Since v2.11 NOTHING else guards download and mode change.")
+        sb.AppendLine("  // approvalTimeoutS and permitTag are not used since v2.11.")
         sb.AppendLine("  ""studio5000"": { ""helper"": " & Q(Studio5000.Helper) & ", ""roots"": " & Arr(Studio5000.Roots, Nothing) & ", ""timeoutS"": " & Studio5000.TimeoutS.ToString() &
                       ", ""allowOnline"": " & B(Studio5000.AllowOnline) & ", ""approvalTimeoutS"": " & Studio5000.ApprovalTimeoutS.ToString() & ", ""permitTag"": " & Q(Studio5000.PermitTag) & " },")
         sb.AppendLine("  // FactoryTalk View ME file tools. file = default .MER or application folder; schemaDir = folder with Gfx-MEnn.xsd (blank = View Studio install).")
@@ -165,7 +165,7 @@ Public Class BridgeConfig
 End Class
 
 Module Program
-    Public Const Version As String = "2.10.2"
+    Public Const Version As String = "2.12.0"
 
     Function Main(args As String()) As Integer
         Dim exitAfter = 0

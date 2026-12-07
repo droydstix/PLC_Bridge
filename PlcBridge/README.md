@@ -1,6 +1,6 @@
-# PlcBridge v2.10
+# PlcBridge v2.12
 
-VB.NET (.NET 8) bridge that lets an agent or a person read and write a Logix PLC over
+VB.NET (.NET 10) bridge that lets an agent or a person read and write a Logix PLC over
 EtherNet/IP (libplctag, no RSLinx). One core engine, three front ends:
 
 - **Window** (`..\PlcBridge.Gui`, since v2.6): the same bridge with a status panel, undo, journal, the approval dialog,
@@ -133,8 +133,15 @@ Off unless `"studio5000": { "allowOnline": true }`.
 |---|---|---|
 | `s5k_online_status` | controller mode at a communications path; whether the project can go online (it must match the controller) | none, read only |
 | `s5k_upload` | upload the running program into a **new** `.ACD` | none, read only for the controller |
-| `s5k_download` | download a project; replaces the running program | permit at the machine + person at the PC |
-| `s5k_set_mode` | Run / Program / Test | permit at the machine + person at the PC |
+| `s5k_download` | download a project; replaces the running program | none since v2.11 |
+| `s5k_set_mode` | Run / Program / Test | none since v2.11 |
+
+**v2.11 (2026-12-01): the machine permit and the approval dialog are removed.** `s5k_download` and `s5k_set_mode`
+(Run included) act as soon as a client calls them; `studio5000.allowOnline` is the only switch left, and
+`permitTag` / `approvalTimeoutS` are ignored. The preflight (target, mode) is still journaled. Whoever asks the
+agent decides when the machine is safe. Hardwired safety and the controller keyswitch are not affected.
+The rest of this section describes v2.5 to v2.10 and is kept for reference. `permit_test.py` and the approval
+checks in the test suite are out of date.
 
 Machine permit (new in v2.5): the dialog proves someone is at the PC, which may not be at the machine
 (remote desktop, a VM). So before the dialog the bridge reads `studio5000.permitTag`
@@ -323,5 +330,5 @@ Stop the real bridge first (same port).
 The window has its own 35-check self-test (above), run on the laptop.
 
 ## Not done yet
-The online tools (status, upload, mode change, download) have only run against the fake SDK: never against a controller.
-The bridge v2 has not run against a real controller. One real MCP client has been connected (Claude Desktop, on the emulator).
+The Python suites have not been re-run since v2.10 (see the v2.11 note above).
+Since v2.12 (2026-12-07) everything targets .NET 10; the Rockwell SDK's own programs still want .NET 8, see "`.NET and the Rockwell SDK`" in the top-level README. One real MCP client has been connected (Claude Desktop, on the emulator).

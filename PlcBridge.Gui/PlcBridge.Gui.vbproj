@@ -2,7 +2,7 @@
   <!-- PlcBridge with a window. Same core sources as ..\PlcBridge (the console build); this project only adds the forms. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>PlcBridge</RootNamespace>
     <AssemblyName>PlcBridge.Gui</AssemblyName>

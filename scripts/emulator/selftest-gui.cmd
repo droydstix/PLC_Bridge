@@ -13,4 +13,4 @@ set PLCBRIDGE_PROJECTS_FILE=%~dp0selftest\gui\projects_test.json
 rem When the self-test ends the window switches itself to the test project made during the run; that window saves switched.png and closes.
 set PLCBRIDGE_SELFTEST_SWITCH=%~dp0selftest\gui\newproj\bridge.json
 set "PLCBRIDGE_SWITCH_ARGS=--snapshot "%~dp0selftest\gui\switched.png" --exit"
-start "" "%REPO%\PlcBridge.Gui\bin\Release\net8.0-windows\PlcBridge.Gui.exe" "%~dp0bridge.json" --gate-l5x "%~dp0project.L5X" --selftest "%~dp0selftest\gui" --selftest-write Example_Setpoint 37.5
+start "" "%REPO%\PlcBridge.Gui\bin\Release\net10.0-windows\PlcBridge.Gui.exe" "%~dp0bridge.json" --gate-l5x "%~dp0project.L5X" --selftest "%~dp0selftest\gui" --selftest-write Example_Setpoint 37.5

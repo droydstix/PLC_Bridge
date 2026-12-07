@@ -20,7 +20,7 @@ PlcBridge is a Windows program that sits between an AI agent and a Rockwell Logi
 |---|---|---|
 | Windows 10 or 11, 64-bit | Everything | - |
 | The `PlcBridge` folder (this one) | Everything | - |
-| .NET | Nothing. It is inside the folder. | - |
+| .NET | Nothing for PlcBridge itself: it is inside the folder. The Rockwell SDK needs an x86 .NET runtime, see "If something does not work". | The `s5k_*` tools fail |
 | A whole-controller **L5X export** of your project | Emulator, offline tools (read routines, find logic), gate generator | Only live tag read/write works |
 | **Studio 5000 Logix Designer** (the version of your project) | Importing the gate routine, downloading | You cannot arm writes on a real PLC |
 | **Logix Designer SDK** | The `s5k_*` tools (export, partial import, upload, download) | Those tools answer "not available"; the rest works |
@@ -213,3 +213,10 @@ Sessions do not remember each other. The **journal** is how the next session kno
 | Claude Desktop shows no tools | `mcpServers` not top-level, a missing comma, or the app was not fully quit |
 
 Full reference for every tool and setting: `README.md` in this folder.
+
+### The `s5k_*` tools fail with "unknown error" or "LdSdkService"
+
+Rockwell's Logix Designer SDK 2.x is itself built for .NET 8 (end of life November 2026). PlcBridge runs on .NET 10; for the `s5k_*` tools the SDK's own two programs must be able to run on the PC as well:
+
+- **`FtspAdapter.exe`** (32-bit, started by the helper): needs an x86 .NET runtime, version 8 or newer. The helper sets `DOTNET_ROLL_FORWARD=Major` for it, so .NET 10 x86 is enough. Symptom when no x86 runtime fits: `An unknown error has occurred` after about 100 s.
+- **Logix Designer SDK Service** (`LdSdkServer.exe`, a 32-bit Windows service): needs x86 .NET Runtime, Windows Desktop Runtime and ASP.NET Core Runtime, version 8. If only newer ones are installed, add `"rollForward": "Major",` under `"tfm": "net8.0",` in `C:\Program Files (x86)\Rockwell Software\Studio 5000\Logix Designer SDK\LdSdkServer.runtimeconfig.json` (as administrator) and restart the service. Not supported by Rockwell; a repair or update of the SDK undoes it. Symptoms: `Could not reach LdSdkService` (service stopped) or `Unable to complete connection to LdSdkService` (service running without its runtime).

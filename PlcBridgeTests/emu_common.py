@@ -1,5 +1,5 @@
 import json, os, subprocess, sys, time, urllib.request, urllib.error, shutil
-ROOT=os.path.dirname(os.path.abspath(__file__)); EXE=os.path.join(ROOT,"testbuild","bin","Debug","net8.0","PlcBridge"+(".exe" if os.name=="nt" else "")); URL="http://127.0.0.1:8765/mcp"
+ROOT=os.path.dirname(os.path.abspath(__file__)); EXE=os.path.join(ROOT,"testbuild","bin","Debug","net10.0","PlcBridge"+(".exe" if os.name=="nt" else "")); URL="http://127.0.0.1:8765/mcp"
 proc=None
 def start(l5x, ex, scan=10, ttl=120):
     global proc

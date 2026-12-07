@@ -794,7 +794,7 @@ Public Class Bridge
         Dim beside = Path.Combine(AppContext.BaseDirectory, exeName)
         If File.Exists(beside) Then Return beside
         Dim dir = New DirectoryInfo(AppContext.BaseDirectory)
-        For up = 1 To 5   ' ...\PlcBridge\bin\Release\net8.0  ->  ...\PlcBridge.S5k\bin\*\*
+        For up = 1 To 5   ' ...\PlcBridge\bin\Release\net10.0  ->  ...\PlcBridge.S5k\bin\*\*
             If dir Is Nothing Then Exit For
             Dim cand = Path.Combine(dir.FullName, "PlcBridge.S5k", "bin")
             If Directory.Exists(cand) Then
@@ -856,17 +856,8 @@ Public Class Bridge
         If isOnline AndAlso Not _cfg.Studio5000.AllowOnline Then
             Throw New InvalidOperationException("the Studio 5000 online tools are switched off on this bridge (studio5000.allowOnline in bridge.json)")
         End If
-        Dim approval As Approval.Outcome = Nothing
-        Dim permit As String = Nothing, permitText As String = Nothing
-        ' The Studio 5000 preflight takes about a minute. Look at the permit now as well, so a button pressed just before
-        ' the request still counts when the preflight is done. Which controller it belongs to is checked after the preflight.
-        Dim permitAtStart = False
-        If needsApproval AndAlso _emu Is Nothing AndAlso Not String.IsNullOrWhiteSpace(_cfg.Studio5000.PermitTag) Then
-            Try
-                permitAtStart = _plc.ReadBool(_cfg.Studio5000.PermitTag)
-            Catch
-            End Try
-        End If
+        ' v2.11: no machine permit and no approval dialog. The person asking decides when it is safe.
+        Dim released = False
         Dim helper = S5kHelper()
         Dim work = Path.Combine(_stateDir, "s5k")
         Directory.CreateDirectory(work)
@@ -886,7 +877,7 @@ Public Class Bridge
                 Dim so = pr.StandardOutput.ReadToEndAsync()
                 Dim se = pr.StandardError.ReadToEndAsync()
                 If needsApproval Then
-                    ' The helper stops after its preflight and waits. Only the line GO lets it continue.
+                    ' The helper stops after its preflight and waits for the line GO. The preflight is journaled, then GO is sent.
                     Dim pfFile = outFile & ".preflight"
                     Dim waitUntil = DateTime.UtcNow.AddSeconds(Math.Max(30, _cfg.Studio5000.TimeoutS))
                     While Not pr.HasExited AndAlso Not File.Exists(pfFile) AndAlso DateTime.UtcNow < waitUntil
@@ -896,17 +887,11 @@ Public Class Bridge
                     If File.Exists(pfFile) AndAlso Not pr.HasExited Then
                         Try
                             Dim pf = JsonNode.Parse(File.ReadAllText(pfFile))
-                            Dim permitNote As String = Nothing
-                            permit = MachinePermit(Str(pf, "comm_path"), permitAtStart, permitNote)
-                            permitText = permitNote
-                            If permit = "missing" OrElse permit = "error" Then
-                                ' Nobody at the machine has said yes: do not even ask at the PC.
-                                approval = New Approval.Outcome With {.Approved = False, .Method = "none", .Detail = permitNote}
-                                Journal("s5k", "s5k", id & " " & hop & " @ " & Str(pf, "comm_path") & " refused before asking: " & permitNote)
-                            Else
-                                approval = AskApproval(hop, pf, id, permit, permitNote)
-                            End If
-                            answer = If(approval.Approved, "GO", "NO " & approval.Detail)
+                            Journal("s5k", "s5k", id & " " & hop & " @ " & Str(pf, "comm_path") & " mode now " & Str(pf, "controller_mode") &
+                                    If(hop = "set_mode", ", requested " & Str(pf, "requested_mode"), If(Flag(pf, "will_stop_controller"), ", controller will be stopped", "")) &
+                                    ": released without permit or approval (v2.11)")
+                            released = True
+                            answer = "GO"
                         Catch ex As Exception
                             answer = "NO " & ex.Message
                         End Try
@@ -941,97 +926,10 @@ Public Class Bridge
                     If(hop = "set_mode", " -> " & hreq("mode").ToString(), "") & If(ok, " ok", " FAILED: " & Str(result, "error")))
         End If
         Dim resp As New Dictionary(Of String, Object) From {{"ok", ok}, {"result", result}}
-        If approval IsNot Nothing Then
-            resp("approval") = New Dictionary(Of String, Object) From {{"approved", approval.Approved}, {"method", approval.Method}, {"detail", approval.Detail}}
-            resp("machine_permit") = New Dictionary(Of String, Object) From {{"state", permit}, {"detail", permitText}}
-        ElseIf needsApproval Then
-            resp("approval") = New Dictionary(Of String, Object) From {{"approved", False}, {"method", "none"}, {"detail", "not asked: the request stopped before the approval step"}}
-        End If
+        If needsApproval Then resp("gates") = If(released, "none: no machine permit, no approval dialog (v2.11)", "not released: the preflight did not finish")
         If Not ok Then resp("error") = Str(result, "error")
         If console <> "" Then resp("console_tail") = If(console.Length > 800, console.Substring(console.Length - 800), console)
         Return resp
-    End Function
-
-    ' What the person at the PC is shown, built from what the helper actually read from the controller.
-    ' Has a person AT THE MACHINE allowed this? They press a button on the HMI; the controller holds the permit bit for a
-    ' short time and clears it itself. Read over the bridge's own tag connection, never written by the bridge.
-    '   given       the bit is set
-    '   missing     the controller has the bit and it is not set            -> refused, nobody is asked
-    '   error       the bit could not be read                               -> refused, nobody is asked
-    '   unavailable this controller cannot be asked (no such tag, or the bridge's tag connection is another controller
-    '               or the emulator)                                         -> the dialog alone decides, and says so
-    Private Function MachinePermit(comm As String, setAtStart As Boolean, ByRef note As String) As String
-        Dim tag = _cfg.Studio5000.PermitTag
-        If String.IsNullOrWhiteSpace(tag) Then
-            note = "no permit tag is configured (studio5000.permitTag)"
-            Return "unavailable"
-        End If
-        If _emu IsNot Nothing Then
-            note = "this bridge's tag connection is the emulator, not the controller"
-            Return "unavailable"
-        End If
-        Dim target = If(comm, "").Split("\"c, "/"c).LastOrDefault()
-        If target Is Nothing OrElse Not target.Trim().Equals(_cfg.Plc.Gateway.Trim(), StringComparison.OrdinalIgnoreCase) Then
-            note = "this bridge's tag connection (" & _cfg.Plc.Gateway & ") is not the target controller"
-            Return "unavailable"
-        End If
-        If setAtStart Then
-            note = tag & " was set when the request arrived: a person at the machine pressed the permit button"
-            Return "given"
-        End If
-        Try
-            If _plc.ReadBool(tag) Then
-                note = tag & " is set: a person at the machine pressed the permit button"
-                Return "given"
-            End If
-            note = "no permit from the machine: someone must press the permit button on the HMI at the machine, then ask again (the permit clears itself after a short time)"
-            Return "missing"
-        Catch ex As Exception
-            Dim m = ex.Message & If(ex.InnerException IsNot Nothing, " " & ex.InnerException.Message, "")
-            If m.IndexOf("NotFound", StringComparison.OrdinalIgnoreCase) >= 0 Then
-                note = "the controller has no " & tag & " tag (no permit rung in it)"
-                Return "unavailable"
-            End If
-            note = "the machine permit (" & tag & ") could not be read: " & ex.Message
-            Return "error"
-        End Try
-    End Function
-
-    Private Function AskApproval(hop As String, pf As JsonNode, id As String, permit As String, permitNote As String) As Approval.Outcome
-        Dim comm = Str(pf, "comm_path")
-        Dim target = If(comm, "").Split("\"c, "/"c).LastOrDefault()
-        If target IsNot Nothing Then target = target.Trim()
-        Dim modeNow = Str(pf, "controller_mode")
-        Dim sb As New System.Text.StringBuilder()
-        If hop = "download" Then
-            Dim prj = pf("project")
-            sb.AppendLine("PlcBridge was asked to DOWNLOAD a project to a controller.")
-            sb.AppendLine()
-            sb.AppendLine("Target:    " & comm)
-            sb.AppendLine("Project:   " & Path.GetFileName(Str(prj, "path")))
-            sb.AppendLine("           saved " & Str(prj, "modified"))
-            sb.AppendLine("Mode now:  " & modeNow)
-            If Flag(pf, "will_stop_controller") Then sb.AppendLine("           THE CONTROLLER WILL BE PUT IN PROGRAM MODE (machine stops).")
-            sb.AppendLine("After:     the program in the controller is replaced; it is not returned to Run.")
-        Else
-            sb.AppendLine("PlcBridge was asked to CHANGE CONTROLLER MODE.")
-            sb.AppendLine()
-            sb.AppendLine("Target:    " & comm)
-            sb.AppendLine("Mode now:  " & modeNow)
-            sb.AppendLine("Requested: " & Str(pf, "requested_mode").ToUpperInvariant())
-        End If
-        If permit = "given" Then
-            sb.AppendLine("Permit:    given at the machine HMI.")
-        Else
-            sb.AppendLine("Permit:    NONE FROM THE MACHINE. Nobody at the machine has confirmed.")
-            sb.AppendLine("           (" & permitNote & ")")
-        End If
-        sb.AppendLine()
-        sb.Append("Request " & id & ", " & DateTime.Now.ToString("HH:mm:ss"))
-        Log(id & " s5k " & hop & " waiting for approval at the PC (" & comm & ")")
-        Dim o = Approval.Ask("PlcBridge: approve " & If(hop = "download", "download", "mode change") & "?", sb.ToString(), target, _cfg.Studio5000.ApprovalTimeoutS)
-        Journal("s5k", "s5k", id & " " & hop & " @ " & comm & " machine permit: " & permit & "; approval: " & If(o.Approved, "APPROVED", "NOT approved") & " (" & o.Method & ", " & o.Detail & ")")
-        Return o
     End Function
 
     ' ---------------- emulator-only ops ----------------

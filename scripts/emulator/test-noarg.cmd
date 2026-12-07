@@ -4,4 +4,4 @@ rem Uses the self-test's project list (run selftest-gui.cmd first). Result: self
 set REPO=C:\src\PLC_Bridge
 set PLCBRIDGE_PROJECTS_FILE=%~dp0selftest\gui\projects_test.json
 if exist "%~dp0selftest\noarg.png" del "%~dp0selftest\noarg.png"
-start "" "%REPO%\PlcBridge.Gui\bin\Release\net8.0-windows\PlcBridge.Gui.exe" --snapshot "%~dp0selftest\noarg.png" --exit
+start "" "%REPO%\PlcBridge.Gui\bin\Release\net10.0-windows\PlcBridge.Gui.exe" --snapshot "%~dp0selftest\noarg.png" --exit

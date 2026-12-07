@@ -7,6 +7,8 @@ Imports System.Runtime.InteropServices
 Imports System.Text
 Imports System.Threading
 
+' NOT USED SINCE v2.11: download and mode change no longer ask anyone (Bridge.vb). Only the window self-test and
+' --approval-demo still show this dialog. Original note follows.
 ' Person-at-the-PC approval for operations that can stop or change a machine.
 ' It proves someone is at the PC, not at the machine: the machine permit (Bridge.MachinePermit) covers that.
 ' The dialog is raised on the desktop of the PC running PlcBridge. It is not reachable through the MCP endpoint

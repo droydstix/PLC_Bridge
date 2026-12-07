@@ -31,8 +31,9 @@ Public Class McpServer
         "Start with status and journal_read. Reads need nothing. Before any write: lease_acquire, then a person at the machine must set LLM_Enable; " &
         "pass the lease id on every call (each call renews it). If the lease lapses the PLC disarms and a person must re-arm. " &
         "Never write while a machine fault is active unless the person at the machine approves. " &
+        "s5k_download and s5k_set_mode have NO permit and NO approval dialog (v2.11): they act as soon as you call them. Call them only when the person has just told you, in this conversation, that the machine is safe. " &
         "Before you finish: revert what you changed unless told to keep it, journal_add a summary, then lease_release. " &
-        "This server cannot change PLC logic, do online edits or download."
+        "Tag tools cannot change PLC logic; logic changes go through the s5k_ tools as a new .ACD."
 
     Private Shared ReadOnly ToolOps As New Dictionary(Of String, String) From {
         {"status", "status"}, {"read_tags", "read"}, {"list_tags", "list"}, {"write_tags", "write"},
@@ -66,10 +67,10 @@ Public Class McpServer
     'go_online':{'type':'boolean','description':'Default true. false = only read the mode.'}}}},
  {'name':'s5k_upload','description':'Studio 5000, online, read only for the controller: upload what is running into a NEW .ACD (save_as must not exist). Use it to get the real program before comparing or changing anything.',
   'inputSchema':{'type':'object','required':['comm_path','save_as'],'properties':{'comm_path':{'type':'string'},'save_as':{'type':'string'}}}},
- {'name':'s5k_download','description':'Studio 5000, online: DOWNLOAD a project to a controller. This replaces the running program. Two people-steps guard it and you can do neither: someone at the machine presses the permit button on the HMI (the controller holds it about a minute), then a person at the PC running PlcBridge approves in a dialog. Without the machine permit it is refused before anyone is asked. Ask the person to press the permit button first. Needs Program mode: without stop_controller it refuses when the controller is running. The controller is never returned to Run by this tool. Only call it when the user asked for a download in this conversation.',
+ {'name':'s5k_download','description':'Studio 5000, online: DOWNLOAD a project to a controller. This replaces the running program. NOTHING GUARDS IT (v2.11: no machine permit, no approval dialog): it runs as soon as you call it. Before calling, ask the person whether the machine is safe and wait for a yes. Needs Program mode: without stop_controller it refuses when the controller is running. The controller is left in Program; use s5k_set_mode to return it to Run. Only call it when the user asked for a download in this conversation.',
   'inputSchema':{'type':'object','required':['acd'],'properties':{'acd':{'type':'string'},'comm_path':{'type':'string'},
-    'stop_controller':{'type':'boolean','description':'Allow putting a running controller in Program mode first. The approval dialog says so.'}}}},
- {'name':'s5k_set_mode','description':'Studio 5000, online: change controller mode (Run, Program, Test). Starts or stops the machine. Needs the machine permit and the approval dialog, as for s5k_download. The keyswitch must allow it. Only call it when the user asked for the mode change in this conversation.',
+    'stop_controller':{'type':'boolean','description':'Allow putting a running controller in Program mode first (the machine stops).'}}}},
+ {'name':'s5k_set_mode','description':'Studio 5000, online: change controller mode (Run, Program, Test). Starts or stops the machine. NOTHING GUARDS IT (v2.11: no machine permit, no approval dialog): before Run, ask the person whether the machine is clear and wait for a yes. The keyswitch must be in REM. Only call it when the user asked for the mode change in this conversation.',
   'inputSchema':{'type':'object','required':['acd','mode'],'properties':{'acd':{'type':'string','description':'Any project whose saved path reaches the controller, or pass comm_path.'},
     'comm_path':{'type':'string'},'mode':{'type':'string','enum':['Run','Program','Test']}}}},
  {'name':'gate_inspect','description':'Gate generator, offline: read a whole-controller L5X and report what a PlcBridge gate needs: controller, programs and their main routines, the suggested program, gate tags already present, and BOOL tags that look like a machine-running signal.',
