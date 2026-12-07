@@ -10,7 +10,7 @@ echo START %DATE% %TIME% > "%LOG%"
 set CLAUDE=%USERPROFILE%\.local\bin\claude.exe
 if not exist "%CLAUDE%" (echo claude.exe not found at %CLAUDE% >> "%LOG%" & exit /b 1)
 "%CLAUDE%" --version >> "%LOG%" 2>&1
-start "PlcBridge EMULATOR (agent test)" /min "%REPO%\PlcBridge\bin\Release\net8.0\PlcBridge.exe" "%~dp0bridge.json" --exit-after 300
+start "PlcBridge EMULATOR (agent test)" /min "%REPO%\PlcBridge\bin\Release\net10.0\PlcBridge.exe" "%~dp0bridge.json" --exit-after 300
 ping -n 8 127.0.0.1 > nul
 curl -s -m 5 -o "%OUT%\mcp_probe.txt" -w "probe http %%{http_code}\n" -X POST -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}" http://localhost:8766/mcp >> "%LOG%" 2>&1
 cd /d "%OUT%"

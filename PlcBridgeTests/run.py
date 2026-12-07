@@ -1,6 +1,6 @@
 import json, os, subprocess, sys, time, urllib.request, urllib.error, shutil, signal
 ROOT=".."; EX=ROOT+"/t/ex"; FK=ROOT+"/t/fake"
-EXE=ROOT+"/testbuild/bin/Debug/net8.0/PlcBridge"
+EXE=ROOT+"/testbuild/bin/Debug/net10.0/PlcBridge"
 URL="http://127.0.0.1:8765/mcp"
 shutil.rmtree(EX,ignore_errors=True); shutil.rmtree(FK,ignore_errors=True); os.makedirs(EX); os.makedirs(FK)
 def cfg(token=""):

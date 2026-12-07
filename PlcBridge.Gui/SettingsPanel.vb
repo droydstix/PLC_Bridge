@@ -306,8 +306,8 @@ Public Class SettingsPanel
         AddField(grid, r, "MCP endpoint", "mcp", New CheckBox())
         AddField(grid, r, "MCP port", "mcpPort", Num(1, 65535))
         AddField(grid, r, "Online tools (download, mode)", "allowOnline", New CheckBox())
-        AddField(grid, r, "Approval dialog waits (s)", "approvalS", Num(10, 300))
-        AddField(grid, r, "Machine permit tag", "permitTag", New TextBox())
+        AddField(grid, r, "(not used since v2.11) approval wait", "approvalS", Num(10, 300))
+        AddField(grid, r, "(not used since v2.11) permit tag", "permitTag", New TextBox())
         AddField(grid, r, "HMI file (.MER or app folder)", "hmiFile", New TextBox())
         AddField(grid, r, "HMI schema folder", "hmiSchema", New TextBox())
 
@@ -454,11 +454,10 @@ Public Class SettingsPanel
     ' What a save would loosen, compared with the file as it is now.
     Private Shared Function Loosened(was As BridgeConfig, nw As BridgeConfig) As List(Of String)
         Dim w As New List(Of String)
-        If nw.Studio5000.AllowOnline AndAlso Not was.Studio5000.AllowOnline Then w.Add("Online tools ON: the agent can ask for a download or a mode change (each still needs a person).")
+        If nw.Studio5000.AllowOnline AndAlso Not was.Studio5000.AllowOnline Then w.Add("Online tools ON: the agent can download and change controller mode (Run included) with NO permit and NO approval dialog.")
         If nw.Mode = "open" AndAlso was.Mode <> "open" Then w.Add("Tag writes OPEN: any tag not on the never-written list can be written.")
         If was.RequireArmed AndAlso Not nw.RequireArmed Then w.Add("Writes no longer need the PLC armed.")
         If was.RequireLease AndAlso Not nw.RequireLease Then w.Add("Writes no longer need a lease (no heartbeat watchdog).")
-        If nw.Studio5000.PermitTag = "" AndAlso was.Studio5000.PermitTag <> "" Then w.Add("Machine permit tag removed: nobody at the machine confirms a download.")
         For Each p In was.Blocklist
             If Not nw.Blocklist.Contains(p) Then w.Add("Removed from the never-written list: " & p)
         Next

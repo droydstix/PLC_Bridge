@@ -1,12 +1,12 @@
 # Machine permit + approval, against the fake PLC (tag side) and the fake SDK (Studio 5000 side).
 import json, os, subprocess, sys, time, urllib.request, urllib.error, shutil, threading
 ROOT=os.path.dirname(os.path.abspath(__file__)); B=ROOT+"/pm"   # sandbox layout: adjust EXE and helper paths for Windows; EX=B+"/ex"; FK=B+"/fake"; W=B+"/work"
-EXE=ROOT+"/testbuild/bin/Debug/net8.0/PlcBridge"; URL="http://127.0.0.1:8765/mcp"
+EXE=ROOT+"/testbuild/bin/Debug/net10.0/PlcBridge"; URL="http://127.0.0.1:8765/mcp"
 shutil.rmtree(B,ignore_errors=True); [os.makedirs(d) for d in (EX,FK,W)]
 CTL=W+"/controller.txt"; ANS=W+"/answer.txt"; open(CTL,"w").write("Run\n")
 json.dump({"plc":{"gateway":"10.0.0.9","path":"1,0","timeoutMs":500},"exchangeDir":"","mode":"open","heartbeatMs":200,"mcp":{"enabled":True,"port":8765},
-  "studio5000":{"helper":ROOT+"/s5k/bin/Debug/net8.0/PlcBridge.S5k","timeoutS":60,"allowOnline":True,"approvalTimeoutS":10,"roots":[B]}},open(EX+"/bridge.json","w"))
-env=dict(os.environ,FAKEPLC_DIR=FK,PLCBRIDGE_S5K_SDK_DLL=ROOT+"/s5kfake/bin/Debug/net8.0/RockwellAutomation.LogixDesigner.CSClient.dll",PLCBRIDGE_FAKE_CTRL=CTL,PLCBRIDGE_TEST_APPROVAL_FILE=ANS,PLCBRIDGE_FAKE_OPEN_MS="1800")
+  "studio5000":{"helper":ROOT+"/s5k/bin/Debug/net10.0/PlcBridge.S5k","timeoutS":60,"allowOnline":True,"approvalTimeoutS":10,"roots":[B]}},open(EX+"/bridge.json","w"))
+env=dict(os.environ,FAKEPLC_DIR=FK,PLCBRIDGE_S5K_SDK_DLL=ROOT+"/s5kfake/bin/Debug/net10.0/RockwellAutomation.LogixDesigner.CSClient.dll",PLCBRIDGE_FAKE_CTRL=CTL,PLCBRIDGE_TEST_APPROVAL_FILE=ANS,PLCBRIDGE_FAKE_OPEN_MS="1800")
 proc=subprocess.Popen([EXE,EX+"/bridge.json"],env=env,stdout=open(EX+"/bridge.out","w"),stderr=subprocess.STDOUT)
 for _ in range(100):
     try: urllib.request.urlopen(urllib.request.Request(URL,method="GET"),timeout=1)

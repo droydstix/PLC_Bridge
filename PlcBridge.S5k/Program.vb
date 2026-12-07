@@ -17,8 +17,8 @@ Imports System.Threading.Tasks
 '
 ' Offline ops: info, export, partial_export, partial_import.
 ' Online ops: online_status and upload only read the controller. download and set_mode stop after a preflight,
-' write <result.json>.preflight and wait for the line GO on standard input; PlcBridge sends it only after a person
-' at the PC has approved. Anything else, or no answer, cancels. Online ops work on a temporary copy of the project.
+' write <result.json>.preflight and wait for the line GO on standard input; since v2.11 PlcBridge sends it as soon as
+' it has journaled the preflight (no permit, no approval). Anything else, or no answer, cancels. Online ops work on a temporary copy of the project.
 ' Nothing here touches safety signatures, safety lock or the SD card.
 Module Program
     Private _sdk As Type
@@ -29,6 +29,12 @@ Module Program
         If args.Length < 3 Then
             Console.Error.WriteLine("usage: PlcBridge.S5k <op> <request.json> <result.json>   ops: info | export | partial_export | partial_import | online_status | upload | download | set_mode")
             Return 2
+        End If
+        ' Rockwell's FtspAdapter.exe (32-bit, started by the SDK for online work) is built for .NET 8 x86, which is end of life
+        ' and gets removed from PCs. Without it the adapter does not start and the SDK reports "An unknown error has occurred"
+        ' (2026-12-04). Child processes inherit this, so the adapter runs on the newest installed x86 runtime. Left alone if already set.
+        If String.IsNullOrEmpty(Environment.GetEnvironmentVariable("DOTNET_ROLL_FORWARD")) Then
+            Environment.SetEnvironmentVariable("DOTNET_ROLL_FORWARD", "Major")
         End If
         Dim result As JsonObject
         Dim ok = True
@@ -240,9 +246,9 @@ Module Program
         File.WriteAllText(tmp, preflight.ToJsonString())
         File.Move(tmp, _outFile & ".preflight", True)
         Dim rd = Task.Run(Function() Console.In.ReadLine())
-        If Not rd.Wait(TimeSpan.FromSeconds(300)) Then Throw New OperationCanceledException("not approved: no answer")
+        If Not rd.Wait(TimeSpan.FromSeconds(300)) Then Throw New OperationCanceledException("cancelled: no GO from PlcBridge")
         Dim line = If(rd.Result, "").Trim()
-        If line <> "GO" Then Throw New OperationCanceledException("not approved" & If(line.StartsWith("NO ") AndAlso line.Length > 3, ": " & line.Substring(3), If(line = "", ": no answer", "")))
+        If line <> "GO" Then Throw New OperationCanceledException("cancelled" & If(line.StartsWith("NO ") AndAlso line.Length > 3, ": " & line.Substring(3), If(line = "", ": no answer", "")))
     End Sub
 
     ' ---------------- operations ----------------
@@ -266,7 +272,7 @@ Module Program
                 Return New JsonObject From {
                     {"sdk_assembly", _sdkAsm.GetName().Name}, {"sdk_version", _sdkAsm.GetName().Version.ToString()}, {"sdk_file", _sdkAsm.Location},
                     {"class", t.FullName}, {"methods", methods}, {"enums", enums},
-                    {"helper_ops", "offline: info, export, partial_export, partial_import. online: online_status, upload (read only), download, set_mode (person-approved)"}}
+                    {"helper_ops", "offline: info, export, partial_export, partial_import. online: online_status, upload (read only), download, set_mode"}}
 
             Case "export"
                 Dim acd = S(req, "acd"), outFile = S(req, "out")
@@ -370,21 +376,21 @@ Module Program
                     p = Await OpenAsync(copy)
                     Dim pf = Await PreflightAsync(p, req)
                     Dim before = pf("controller_mode").ToString()
-                    If before <> "Program" AndAlso Not stopFirst Then Throw New InvalidOperationException("the controller is in " & before & " mode. A download needs Program mode: put it in Program first, or pass stop_controller so the approval covers stopping it.")
+                    If before <> "Program" AndAlso Not stopFirst Then Throw New InvalidOperationException("the controller is in " & before & " mode. A download needs Program mode: put it in Program first, or pass stop_controller.")
                     pf("op") = "download"
                     pf("project") = FileInfoObj(acd)
                     pf("will_stop_controller") = (before <> "Program")
                     WaitForGo(pf)
-                    ' The approval took time: look again before acting on it.
+                    ' Look at the mode again before acting.
                     Dim now = (Await CallAsync(p, "ReadControllerModeAsync")).ToString()
                     If now <> "Program" Then
-                        If Not stopFirst Then Throw New InvalidOperationException("the controller went to " & now & " mode while waiting for approval; nothing was downloaded")
+                        If Not stopFirst Then Throw New InvalidOperationException("the controller went to " & now & " mode after the preflight; nothing was downloaded")
                         Await CallAsync(p, "ChangeControllerModeAsync", "Program")
                     End If
                     Await CallAsync(p, "DownloadAsync")
                     Dim after = (Await CallAsync(p, "ReadControllerModeAsync")).ToString()
                     Return New JsonObject From {{"downloaded", FileInfoObj(acd)}, {"comm_path", pf("comm_path").ToString()}, {"mode_before", before}, {"mode_after", after},
-                                                {"note", "The controller is left as the download left it. Returning it to Run is a separate, separately approved step."}}
+                                                {"note", "The controller is left as the download left it. Use set_mode to return it to Run."}}
                 Finally
                     CloseAsync(p).GetAwaiter().GetResult()
                     DropCopy(copy)

@@ -7,7 +7,7 @@ set PLCBRIDGE_PROJECTS_FILE=%~dp0selftest\gui\projects_test.json
 set PLCBRIDGE_TEST_CLOSE_YES=1
 echo BEFORE %TIME% > "%OUT%"
 tasklist /fi "imagename eq PlcBridge.Gui.exe" /fo csv /nh >> "%OUT%"
-start "" "%REPO%\PlcBridge.Gui\bin\Release\net8.0-windows\PlcBridge.Gui.exe" "%~dp0selftest\gui\newproj\bridge.json" --close-after 8
+start "" "%REPO%\PlcBridge.Gui\bin\Release\net10.0-windows\PlcBridge.Gui.exe" "%~dp0selftest\gui\newproj\bridge.json" --close-after 8
 ping -n 6 127.0.0.1 > nul
 echo RUNNING %TIME% >> "%OUT%"
 tasklist /fi "imagename eq PlcBridge.Gui.exe" /fo csv /nh >> "%OUT%"

@@ -1,7 +1,7 @@
 @echo off
 rem Checks the Claude Desktop relay (PlcBridge.exe --mcp-stdio) against whichever bridge windows are running.
 rem Result: selftest\relay_test.txt
-set EXE=C:\src\PLC_Bridge\PlcBridge\bin\Release\net8.0\PlcBridge.exe
+set EXE=C:\src\PLC_Bridge\PlcBridge\bin\Release\net10.0\PlcBridge.exe
 set OUT=%~dp0selftest\relay_test.txt
 echo %DATE% %TIME% > "%OUT%"
 echo --- emulator 8766 >> "%OUT%"
